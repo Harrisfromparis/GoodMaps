@@ -1,10 +1,11 @@
 /* global L */
-/** Leaflet map with red Good Maps pins. */
+import { t } from './i18n.js';
+/** Leaflet map with green-and-gold Places.ie pins. */
 
 const DEFAULT_CENTER = [48.8698, 2.3319]; // Paris, Opéra
 const PIN_SVG = `<svg viewBox="0 0 32 44" aria-hidden="true">
-  <path d="M16 0C7.2 0 0 7 0 15.7 0 27.5 16 44 16 44s16-16.5 16-28.3C32 7 24.8 0 16 0z" fill="#f2545b"/>
-  <circle cx="16" cy="15.5" r="6" fill="#111"/>
+  <path d="M16 0C7.2 0 0 7 0 15.7 0 27.5 16 44 16 44s16-16.5 16-28.3C32 7 24.8 0 16 0z" fill="#0a5c3c"/>
+  <circle cx="16" cy="15.5" r="6" fill="#d4b062"/>
 </svg>`;
 
 function pinIcon(active) {
@@ -27,10 +28,12 @@ export function createMap(elementId, { onSelect }) {
 
   let markers = [];
   let meMarker = null;
+  let routeLayer = null;
 
   return {
     /** Replaces every pin with the given activities and fits the view. */
     showActivities(activities) {
+      this.clearRoute();
       markers.forEach((m) => m.remove());
       markers = activities.map((activity, index) => {
         const marker = L.marker([activity.lat, activity.lng], {
@@ -64,12 +67,53 @@ export function createMap(elementId, { onSelect }) {
       if (!meMarker) {
         meMarker = L.marker(latLng, {
           icon: L.divIcon({ className: 'me-dot', iconSize: [16, 16] }),
-          title: 'Ma position',
+          title: t('map.me'),
           interactive: false,
         }).addTo(map);
       } else {
         meMarker.setLatLng(latLng);
       }
+    },
+
+    /**
+     * Draws the sensory route: a calm dashed line, the visit order on each pin,
+     * and a pause marker for every planned break.
+     */
+    showRoute(route) {
+      this.clearRoute();
+      map.invalidateSize();
+      routeLayer = L.layerGroup().addTo(map);
+      L.polyline(route.path, { className: 'route-line', interactive: false }).addTo(routeLayer);
+
+      let order = 0;
+      for (const step of route.steps) {
+        if (step.type === 'visit') {
+          order += 1;
+          L.marker([step.lat, step.lng], {
+            icon: L.divIcon({ className: `route-num route-num--${step.level}`, html: String(order), iconSize: [22, 22], iconAnchor: [11, 56] }),
+            interactive: false,
+            keyboard: false,
+            zIndexOffset: 2000,
+          }).addTo(routeLayer);
+          markers[step.index]?.setOpacity(1);
+        } else if (step.type === 'break') {
+          L.marker([step.lat, step.lng], {
+            icon: L.divIcon({ className: 'route-pause', html: 'II', iconSize: [20, 20], iconAnchor: [-6, 26] }),
+            title: t('map.pause'),
+            interactive: false,
+          }).addTo(routeLayer);
+        }
+      }
+      // Places that were left out of the route are dimmed.
+      const kept = new Set(route.steps.filter((s) => s.type === 'visit').map((s) => s.index));
+      markers.forEach((m, i) => m.setOpacity(kept.has(i) ? 1 : 0.35));
+      map.fitBounds(L.latLngBounds(route.path), { padding: [40, 40], maxZoom: 15 });
+    },
+
+    clearRoute() {
+      routeLayer?.remove();
+      routeLayer = null;
+      markers.forEach((m) => m.setOpacity(1));
     },
 
     setCenter(center, zoom = 13) {

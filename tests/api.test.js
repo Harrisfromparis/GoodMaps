@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 // Force the offline demo mode: tests never call the paid API.
 process.env.SUGGESTION_MODE = 'mock';
 process.env.ANTHROPIC_API_KEY = '';
+process.env.ROUTING_MODE = 'estimate'; // never call openrouteservice from tests
 
 const { default: request } = await import('supertest');
 const { createApp } = await import('../server/app.js');
@@ -28,7 +29,7 @@ describe('API', () => {
   test('GET /api/health reports demo mode', async () => {
     const res = await request(app).get('/api/health');
     assert.equal(res.status, 200);
-    assert.deepEqual(res.body, { status: 'ok', mode: 'demo' });
+    assert.deepEqual(res.body, { status: 'ok', mode: 'demo', routing: 'estimate' });
   });
 
   test('GET /api/options returns the form choices', async () => {
@@ -117,5 +118,7 @@ describe('prompt', () => {
     assert.match(prompt, /Fauteuil roulant/);
     assert.match(prompt, /Culture & musées/);
     assert.match(prompt, /Musée du Louvre/);
+    assert.match(prompt, /Langue de réponse : français/);
+    assert.match(buildUserPrompt({ ...validPrefs, lang: 'ga' }), /Langue de réponse : irlandais \(Gaeilge\)/);
   });
 });
