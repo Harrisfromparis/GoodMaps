@@ -1,10 +1,11 @@
 /**
- * Offline demo data (Paris), used when no ANTHROPIC_API_KEY is configured
+ * Offline demo data (Dublin by default, and Paris), used when no ANTHROPIC_API_KEY is configured
  * or when SUGGESTION_MODE=mock. Lets the app run end-to-end without any API cost.
  * Sensory profiles are indicative examples for the route planner demo.
  */
 import { sensoryLoad } from './sensoryRoute.js';
 import { localizeActivity } from './mockTranslations.js';
+import { DUBLIN, DUBLIN_CENTER } from './demo/dublin.js';
 
 const PARIS_CENTER = { lat: 48.8698, lng: 2.3319 };
 
@@ -146,12 +147,25 @@ const BUDGET_ORDER = ['gratuit', 'petit', 'moyen', 'eleve'];
  * Scores each demo activity against the preferences and returns the best matches.
  * Interests matching first, then budget compatibility.
  */
+const CITY_LABELS = { dublin: { fr: 'Dublin', en: 'Dublin', ga: 'Baile Átha Cliath' }, paris: { fr: 'Paris', en: 'Paris', ga: 'Páras' } };
+
+/** Which demo city fits what the user typed: Paris if they asked for it, otherwise Dublin. */
+export function demoCity(city = '') {
+  const plain = city
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  return /paris|paras/.test(plain) ? 'paris' : 'dublin';
+}
+
 export function getMockSuggestions(prefs) {
   const maxBudget = BUDGET_ORDER.indexOf(prefs.budget);
+  const city = demoCity(prefs.city);
+  const places = city === 'paris' ? ACTIVITIES : DUBLIN;
   const excluded = new Set((prefs.exclude ?? []).map((n) => n.toLowerCase()));
 
   // Localise first: excluded names come back in the user's language.
-  const ranked = ACTIVITIES.map((a) => localizeActivity(a, prefs.lang))
+  const ranked = places.map((a) => localizeActivity(a, prefs.lang))
     .filter((a) => !excluded.has(a.name.toLowerCase()))
     .map((a) => {
       let score = prefs.interests.includes(a.category) ? 2 : 0;
@@ -165,8 +179,8 @@ export function getMockSuggestions(prefs) {
     .map(({ a }) => a);
 
   return {
-    city: 'Paris',
-    center: prefs.position ?? PARIS_CENTER,
+    city: CITY_LABELS[city][prefs.lang] ?? CITY_LABELS[city].fr,
+    center: prefs.position ?? (city === 'paris' ? PARIS_CENTER : DUBLIN_CENTER),
     activities: ranked,
   };
 }

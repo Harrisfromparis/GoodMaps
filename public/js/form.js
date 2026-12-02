@@ -2,7 +2,7 @@
 import { t } from './i18n.js';
 
 const DEFAULTS = {
-  city: 'Paris',
+  city: 'Dublin',
   accessibility: ['fauteuil'],
   interests: ['culture', 'patrimoine'],
   sensory: [],

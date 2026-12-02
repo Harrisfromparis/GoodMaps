@@ -151,8 +151,10 @@ export const MOCK_TRANSLATIONS = {
 };
 
 /** Returns the activity with its texts in `lang` (French data is returned unchanged). */
-export function localizeActivity(activity, lang) {
-  const t = MOCK_TRANSLATIONS[activity.name]?.[lang];
+export function localizeActivity(activityWithTexts, lang) {
+  // Newer demo data (e.g. Dublin) carries its translations in `i18n`; Paris uses the table above.
+  const { i18n, ...activity } = activityWithTexts;
+  const t = i18n?.[lang] ?? MOCK_TRANSLATIONS[activity.name]?.[lang];
   if (!t) return activity;
   const { quietSpace = activity.sensory.quietSpace, calmHours = activity.sensory.calmHours, ...fields } = t;
   return {
