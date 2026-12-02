@@ -4,6 +4,8 @@
  * Sensory profiles and accessibility notes are indicative: the app tells users to check
  * with each venue. Phone numbers are left empty rather than guessed.
  */
+import { DUBLIN_EXTRA_RAW } from './dublin-extra.js';
+
 export const DUBLIN_CENTER = { lat: 53.3438, lng: -6.2546 };
 
 const WEEKDAY_MORNINGS = { fr: 'En semaine, le matin', en: 'Weekday mornings', ga: 'Maidineacha i rith na seachtaine' };
@@ -356,3 +358,82 @@ export const DUBLIN = [
     },
   }),
 ];
+
+/* ---------------------------------------------------------------- imported places */
+
+
+/** Interest category of each source kind (same table as tools/import-places.mjs). */
+const KIND_INTEREST = {
+  museum: 'culture',
+  art_gallery: 'culture',
+  library: 'culture',
+  science_attraction: 'culture',
+  historic_site: 'patrimoine',
+  castle: 'patrimoine',
+  monument: 'patrimoine',
+  park: 'nature',
+  garden: 'nature',
+  beach: 'nature',
+  nature_reserve: 'nature',
+  national_park: 'nature',
+  zoo: 'nature',
+  music_venue: 'spectacles',
+  theatre_venue: 'spectacles',
+  movie_theater: 'spectacles',
+  swimming_pool: 'sport',
+  amusement_park: 'sport',
+  shopping_mall: 'shopping',
+  farmers_market: 'gastronomie',
+};
+
+const KIND_LABELS = {
+  museum: ['Musée', 'Museum', 'Músaem'],
+  art_gallery: ['Galerie d’art', 'Art gallery', 'Gailearaí ealaíne'],
+  library: ['Bibliothèque', 'Library', 'Leabharlann'],
+  science_attraction: ['Lieu scientifique', 'Science attraction', 'Ionad eolaíochta'],
+  historic_site: ['Site historique', 'Historic site', 'Láthair stairiúil'],
+  castle: ['Château', 'Castle', 'Caisleán'],
+  monument: ['Monument', 'Monument', 'Séadchomhartha'],
+  park: ['Parc', 'Park', 'Páirc'],
+  garden: ['Jardin', 'Garden', 'Gairdín'],
+  beach: ['Plage', 'Beach', 'Trá'],
+  nature_reserve: ['Réserve naturelle', 'Nature reserve', 'Tearmann dúlra'],
+  national_park: ['Parc national', 'National park', 'Páirc náisiúnta'],
+  zoo: ['Zoo', 'Zoo', 'Zú'],
+  music_venue: ['Salle de concert', 'Music venue', 'Ionad ceoil'],
+  theatre_venue: ['Théâtre', 'Theatre', 'Amharclann'],
+  movie_theater: ['Cinéma', 'Cinema', 'Pictiúrlann'],
+  swimming_pool: ['Piscine', 'Swimming pool', 'Linn snámha'],
+  amusement_park: ['Parc d’attractions', 'Amusement park', 'Páirc spraoi'],
+  shopping_mall: ['Centre commercial', 'Shopping centre', 'Ionad siopadóireachta'],
+  farmers_market: ['Marché fermier', 'Farmers’ market', 'Margadh feirmeoirí'],
+};
+
+const NOT_CHECKED = {
+  fr: 'Accessibilité et ambiance sensorielle pas encore vérifiées : renseignez-vous auprès du lieu.',
+  en: 'Accessibility and sensory details not checked yet: ask the venue.',
+  ga: 'Níl an inrochtaineacht ná an timpeallacht chéadfach seiceáilte fós: fiafraigh den ionad.',
+};
+
+/**
+ * Places imported from the ireland-places-data repository (Overture Maps, Tailte Éireann).
+ * No accessibility or sensory data: no `sensory` profile (the planner treats them as unknown)
+ * and a description that says so.
+ */
+export const DUBLIN_EXTRA = DUBLIN_EXTRA_RAW.filter((p) => KIND_INTEREST[p.kind]).map((p) => {
+  const [fr, en, ga] = KIND_LABELS[p.kind];
+  const text = (label, lang) => ({ description: `${label}. ${NOT_CHECKED[lang]}`, accessibilityFeatures: [], openingHours: '' });
+  return {
+    name: p.name,
+    category: KIND_INTEREST[p.kind],
+    ...text(fr, 'fr'),
+    address: p.address,
+    lat: p.lat,
+    lng: p.lng,
+    priceRange: '',
+    bookingUrl: p.website,
+    phone: '',
+    imported: true,
+    i18n: { en: text(en, 'en'), ga: text(ga, 'ga') },
+  };
+});

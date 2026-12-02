@@ -5,7 +5,7 @@
  */
 import { sensoryLoad } from './sensoryRoute.js';
 import { localizeActivity } from './mockTranslations.js';
-import { DUBLIN, DUBLIN_CENTER } from './demo/dublin.js';
+import { DUBLIN, DUBLIN_CENTER, DUBLIN_EXTRA } from './demo/dublin.js';
 
 const PARIS_CENTER = { lat: 48.8698, lng: 2.3319 };
 
@@ -161,7 +161,7 @@ export function demoCity(city = '') {
 export function getMockSuggestions(prefs) {
   const maxBudget = BUDGET_ORDER.indexOf(prefs.budget);
   const city = demoCity(prefs.city);
-  const places = city === 'paris' ? ACTIVITIES : DUBLIN;
+  const places = city === 'paris' ? ACTIVITIES : [...DUBLIN, ...DUBLIN_EXTRA];
   const excluded = new Set((prefs.exclude ?? []).map((n) => n.toLowerCase()));
 
   // Localise first: excluded names come back in the user's language.
@@ -172,11 +172,16 @@ export function getMockSuggestions(prefs) {
       if (BUDGET_ORDER.indexOf(a.priceRange) <= maxBudget) score += 1;
       // Sensory sensitivities: favour calmer places (small tie-breaker, interests still win).
       if (prefs.sensory?.length) score -= sensoryLoad(a.sensory, prefs.sensory).load / 20;
+      // Hand-checked places (with accessibility and sensory details) come before imported ones.
+      if (a.imported) score -= 0.75;
       return { a, score };
     })
     .sort((x, y) => y.score - x.score)
     .slice(0, 5)
-    .map(({ a }) => a);
+    .map(({ a }) => {
+      const { imported, ...activity } = a;
+      return activity;
+    });
 
   return {
     city: CITY_LABELS[city][prefs.lang] ?? CITY_LABELS[city].fr,

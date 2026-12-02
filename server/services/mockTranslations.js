@@ -156,6 +156,11 @@ export function localizeActivity(activityWithTexts, lang) {
   const { i18n, ...activity } = activityWithTexts;
   const t = i18n?.[lang] ?? MOCK_TRANSLATIONS[activity.name]?.[lang];
   if (!t) return activity;
+  // Imported places have no sensory profile yet: translate their texts only.
+  if (!activity.sensory) {
+    const { quietSpace, calmHours, ...fields } = t;
+    return { ...activity, ...fields };
+  }
   const { quietSpace = activity.sensory.quietSpace, calmHours = activity.sensory.calmHours, ...fields } = t;
   return {
     ...activity,

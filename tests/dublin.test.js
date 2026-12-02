@@ -95,3 +95,29 @@ describe('Dublin end to end', () => {
     assert.ok(s.body.activities.every((a) => a.lat > 48.8 && a.lat < 48.95));
   });
 });
+
+describe('imported Dublin places (ireland-places-data)', () => {
+  test('100 places, tidy, translated, honest about missing details', async () => {
+    const { DUBLIN_EXTRA } = await import('../server/services/demo/dublin.js');
+    assert.ok(DUBLIN_EXTRA.length >= 80, String(DUBLIN_EXTRA.length));
+    for (const p of DUBLIN_EXTRA) {
+      assert.ok(p.lat > 53.25 && p.lat < 53.45 && p.lng > -6.45 && p.lng < -6.05, p.name);
+      assert.doesNotMatch(p.address, /["\\]|Unnamed|,\s*,/, p.name);
+      assert.equal(p.sensory, undefined); // no invented sensory profile
+      assert.match(p.description, /pas encore vérifiées/);
+      assert.match(p.i18n.en.description, /not checked yet/);
+      assert.match(p.i18n.ga.description, /seiceáilte fós/);
+    }
+    const names = DUBLIN_EXTRA.map((p) => p.name.toLowerCase());
+    assert.equal(new Set(names).size, names.length, 'no duplicate names');
+  });
+
+  test('hand-checked places come first; imported ones appear with "new suggestions"', () => {
+    const base = { ...prefs, interests: ['culture'], lang: 'en' };
+    const first = getMockSuggestions(base).activities.map((a) => a.name);
+    assert.ok(first.includes('Chester Beatty') && first.includes('National Gallery of Ireland'));
+    const more = getMockSuggestions({ ...base, exclude: first }).activities;
+    assert.ok(more.some((a) => /not checked yet/.test(a.description)));
+    assert.ok(more.every((a) => !('imported' in a)));
+  });
+});
